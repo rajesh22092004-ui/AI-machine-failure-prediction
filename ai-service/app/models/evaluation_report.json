@@ -1,0 +1,39 @@
+{
+  "modelVersion": "v1.0.0-rf",
+  "modelAlgorithm": "RandomForestClassifier (100 estimators)",
+  "anomalyAlgorithm": "IsolationForest (contamination=0.12)",
+  "datasetSize": 1600,
+  "trainSize": 1200,
+  "testSize": 400,
+  "accuracy": 0.91,
+  "precision": 0.8152,
+  "recall": 0.9868,
+  "f1Score": 0.8929,
+  "confusionMatrix": [
+    [
+      214,
+      34
+    ],
+    [
+      2,
+      150
+    ]
+  ],
+  "featureImportances": {
+    "avg_response_time_5m": 0.0986,
+    "avg_response_time_15m": 0.0406,
+    "max_response_time": 0.2144,
+    "min_response_time": 0.0287,
+    "http_error_count": 0.0075,
+    "timeout_count": 0.0025,
+    "failed_request_pct": 0.2003,
+    "recent_availability_pct": 0.1255,
+    "response_time_growth_trend": 0.0524,
+    "latency_std": 0.2296
+  },
+  "riskThresholds": {
+    "Low": "0% - 30%",
+    "Medium": "31% - 60%",
+    "High": "61% - 100%"
+  }
+}
