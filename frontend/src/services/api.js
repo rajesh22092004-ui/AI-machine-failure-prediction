@@ -1,6 +1,9 @@
 import axios from 'axios';
 
-const rawApiUrl = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+const fallbackUrl = import.meta.env.PROD
+  ? 'https://ai-machine-failure-prediction.onrender.com/api'
+  : '/api';
+const rawApiUrl = (import.meta.env.VITE_API_URL || fallbackUrl).replace(/\/+$/, '');
 const API_BASE_URL = rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`;
 
 const api = axios.create({
@@ -8,7 +11,7 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 15000,
+  timeout: 45000,
 });
 
 // Request interceptor to attach JWT token

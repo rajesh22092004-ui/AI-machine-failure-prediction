@@ -3,7 +3,11 @@ import Prediction from '../models/Prediction.js';
 import MonitoringLog from '../models/MonitoringLog.js';
 import Website from '../models/Website.js';
 
-const AI_SERVICE_URL = (process.env.AI_SERVICE_URL || 'http://localhost:8000').replace(/\/+$/, '');
+const defaultAiUrl =
+  process.env.NODE_ENV === 'production'
+    ? 'https://ai-machine-failure-prediction-1.onrender.com'
+    : 'http://localhost:8000';
+const AI_SERVICE_URL = (process.env.AI_SERVICE_URL || defaultAiUrl).replace(/\/+$/, '');
 
 /**
  * Triggers failure prediction analysis for a given website.
@@ -40,7 +44,7 @@ const analyzeWebsite = async (websiteId, userId) => {
         url: website.url,
         recentLogs: chronologicalLogs,
       },
-      { timeout: 15000 }
+      { timeout: 45000 }
     );
     aiResult = response.data;
   } catch (aiErr) {

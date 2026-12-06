@@ -33,7 +33,12 @@ const server = http.createServer(app);
 app.set('trust proxy', 1);
 
 // Allowed CORS origins (supports comma-separated FRONTEND_URL values)
-const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:5173')
+const defaultOrigins =
+  process.env.NODE_ENV === 'production'
+    ? 'https://ai-machine-failure-prediction-2.onrender.com,http://localhost:5173'
+    : 'http://localhost:5173,https://ai-machine-failure-prediction-2.onrender.com';
+
+const allowedOrigins = (process.env.FRONTEND_URL || defaultOrigins)
   .split(',')
   .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);
