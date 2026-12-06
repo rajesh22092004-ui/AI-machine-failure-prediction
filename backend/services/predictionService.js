@@ -2,12 +2,18 @@ import axios from 'axios';
 import Prediction from '../models/Prediction.js';
 import MonitoringLog from '../models/MonitoringLog.js';
 import Website from '../models/Website.js';
+import { checkWebsite } from './monitorService.js';
 
-const defaultAiUrl =
-  process.env.NODE_ENV === 'production'
-    ? 'https://ai-machine-failure-prediction-1.onrender.com'
-    : 'http://localhost:8000';
-const AI_SERVICE_URL = (process.env.AI_SERVICE_URL || defaultAiUrl).replace(/\/+$/, '');
+const LIVE_AI_URL = 'https://ai-machine-failure-prediction-1.onrender.com';
+const isProdOrHosted = process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
+const envAiUrl = (process.env.AI_SERVICE_URL || '').trim();
+const isLocalAiUrl = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(envAiUrl);
+
+const AI_SERVICE_URL = (
+  isProdOrHosted && isLocalAiUrl
+    ? LIVE_AI_URL
+    : (envAiUrl || (isProdOrHosted ? LIVE_AI_URL : 'http://localhost:8000'))
+).replace(/\/+$/, '');
 
 /**
  * Triggers failure prediction analysis for a given website.
@@ -21,9 +27,21 @@ const analyzeWebsite = async (websiteId, userId) => {
   }
 
   // Fetch recent 30 checks sorted chronologically
-  const recentLogs = await MonitoringLog.find({ websiteId: website._id })
+  let recentLogs = await MonitoringLog.find({ websiteId: website._id })
     .sort({ checkedAt: -1 })
     .limit(30);
+
+  // If no checks exist yet, run an immediate probe so AI has live telemetry
+  if (recentLogs.length === 0) {
+    try {
+      await checkWebsite(website);
+      recentLogs = await MonitoringLog.find({ websiteId: website._id })
+        .sort({ checkedAt: -1 })
+        .limit(30);
+    } catch (probeErr) {
+      console.warn(`[Pre-AI Probe Warning] ${website.name}: ${probeErr.message}`);
+    }
+  }
 
   const chronologicalLogs = recentLogs.reverse().map((log) => ({
     timestamp: log.checkedAt ? log.checkedAt.toISOString() : new Date().toISOString(),
@@ -52,14 +70,14 @@ const analyzeWebsite = async (websiteId, userId) => {
 
     // Heuristic fallback if Python service is starting or offline
     const total = chronologicalLogs.length;
-    if (total < 3) {
+    if (total === 0) {
       aiResult = {
         websiteId: website._id.toString(),
-        failureProbability: 0.05,
+        failureProbability: 0.0,
         riskLevel: 'Low',
         predictionWindow: 'Next 15 minutes',
-        contributingFactors: ['Telemetry gathering in progress (insufficient historical checks)'],
-        recommendation: 'Allow automated monitoring to collect sufficient telemetry baseline.',
+        contributingFactors: ['No monitoring checks recorded yet'],
+        recommendation: 'Run a health check or wait for the automated monitoring cycle.',
         modelVersion: 'v1.0.0-heuristic-fallback',
         isAnomaly: false,
         anomalyScore: 0.0,
@@ -70,13 +88,15 @@ const analyzeWebsite = async (websiteId, userId) => {
       const failRatio = failed / total;
       const avgLat = chronologicalLogs.reduce((acc, curr) => acc + curr.responseTime, 0) / total;
 
-      let proba = Math.min(0.95, failRatio * 0.7 + (avgLat > 3000 ? 0.35 : avgLat > 1500 ? 0.15 : 0.02));
+      let proba = Math.min(0.95, failRatio * 0.85 + (avgLat > 5000 ? 0.65 : avgLat > 3000 ? 0.45 : avgLat > 1500 ? 0.15 : 0.02));
+      if (failRatio >= 0.5) proba = Math.max(proba, 0.75);
       proba = Math.round(proba * 100) / 100;
       const riskLevel = proba > 0.6 ? 'High' : proba > 0.3 ? 'Medium' : 'Low';
 
       const factors = [];
-      if (failed > 0) factors.push(`Recorded ${failed} recent failed checks`);
+      if (failed > 0) factors.push(`Recorded ${failed} recent failed check(s)`);
       if (avgLat > 3000) factors.push(`Elevated average response time of ${Math.round(avgLat)}ms`);
+      if (total < 3) factors.push(`Early assessment from ${total} check(s)`);
       if (factors.length === 0) factors.push('Response time and error rates within standard tolerances');
 
       aiResult = {
@@ -92,9 +112,9 @@ const analyzeWebsite = async (websiteId, userId) => {
             ? 'Minor performance degradation detected. Monitor traffic and response latency.'
             : 'Performance metrics stable. No immediate intervention required.',
         modelVersion: 'v1.0.0-heuristic-fallback',
-        isAnomaly: avgLat > 4000 || failRatio > 0.25,
-        anomalyScore: avgLat > 4000 ? 0.18 : 0.0,
-        insufficientData: false,
+        isAnomaly: avgLat > 3000 || failRatio > 0.25,
+        anomalyScore: avgLat > 3000 || failRatio > 0.25 ? 0.18 : 0.0,
+        insufficientData: total < 3,
       };
     }
   }

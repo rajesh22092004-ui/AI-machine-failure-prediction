@@ -2,6 +2,7 @@ import Website from '../models/Website.js';
 import MonitoringLog from '../models/MonitoringLog.js';
 import FailureEvent from '../models/FailureEvent.js';
 import { checkWebsite } from '../services/monitorService.js';
+import { analyzeWebsite } from '../services/predictionService.js';
 
 // @desc    Get live monitoring status and latest telemetry
 // @route   GET /api/monitor/:websiteId
@@ -55,6 +56,11 @@ const triggerCheck = async (req, res, next) => {
 
     const io = req.app.get('io');
     const result = await checkWebsite(website, io);
+
+    // Refresh AI failure risk in the background after an immediate check
+    analyzeWebsite(website._id, req.user.id).catch((err) => {
+      console.warn(`[Auto-AI Refresh Warning] ${website.name}: ${err.message}`);
+    });
 
     res.status(200).json({
       success: true,

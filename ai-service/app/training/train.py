@@ -22,11 +22,14 @@ def generate_synthetic_dataset(num_samples: int = 1500, random_seed: int = 42) -
     data = []
 
     for _ in range(num_samples):
-        profile = np.random.choice(['healthy', 'degrading', 'failing', 'intermittent'], p=[0.55, 0.20, 0.15, 0.10])
+        profile = np.random.choice(
+            ['healthy', 'degrading', 'failing_slow', 'fast_outage', 'sla_slow', 'intermittent'],
+            p=[0.35, 0.15, 0.15, 0.15, 0.10, 0.10],
+        )
 
         if profile == 'healthy':
-            avg_15m = np.random.uniform(50, 400)
-            avg_5m = avg_15m * np.random.uniform(0.9, 1.1)
+            avg_15m = np.random.uniform(40, 450)
+            avg_5m = avg_15m * np.random.uniform(0.85, 1.15)
             max_lat = avg_5m * np.random.uniform(1.1, 1.6)
             min_lat = avg_5m * np.random.uniform(0.6, 0.9)
             http_errors = 0
@@ -34,48 +37,75 @@ def generate_synthetic_dataset(num_samples: int = 1500, random_seed: int = 42) -
             failed_pct = 0.0
             avail_pct = 100.0
             growth_trend = (avg_5m - avg_15m) / avg_15m
-            lat_std = np.random.uniform(10, 40)
+            lat_std = np.random.uniform(5, 60)
             will_fail = 0
 
         elif profile == 'degrading':
             avg_15m = np.random.uniform(300, 1200)
-            avg_5m = avg_15m * np.random.uniform(1.3, 2.8)  # steep latency climb
-            max_lat = avg_5m * np.random.uniform(1.5, 3.5)
-            min_lat = np.random.uniform(100, 300)
-            http_errors = np.random.choice([0, 1, 2], p=[0.6, 0.3, 0.1])
-            timeouts = np.random.choice([0, 1], p=[0.8, 0.2])
-            failed_pct = np.random.uniform(0, 10)
+            avg_5m = avg_15m * np.random.uniform(1.4, 3.0)  # steep latency climb
+            max_lat = avg_5m * np.random.uniform(1.4, 3.2)
+            min_lat = np.random.uniform(100, 350)
+            http_errors = np.random.choice([0, 1, 2], p=[0.5, 0.35, 0.15])
+            timeouts = np.random.choice([0, 1], p=[0.75, 0.25])
+            failed_pct = np.random.uniform(0, 15)
             avail_pct = 100.0 - failed_pct
             growth_trend = (avg_5m - avg_15m) / avg_15m
-            lat_std = np.random.uniform(100, 600)
-            # High probability of failure soon
-            will_fail = np.random.choice([0, 1], p=[0.25, 0.75])
+            lat_std = np.random.uniform(120, 700)
+            will_fail = np.random.choice([0, 1], p=[0.20, 0.80])
 
-        elif profile == 'failing':
+        elif profile == 'failing_slow':
             avg_15m = np.random.uniform(1500, 4500)
-            avg_5m = avg_15m * np.random.uniform(1.4, 3.0)
-            max_lat = np.random.uniform(5000, 10000)
-            min_lat = np.random.uniform(400, 1200)
-            http_errors = np.random.randint(2, 8)
-            timeouts = np.random.randint(1, 5)
-            failed_pct = np.random.uniform(20, 65)
+            avg_5m = avg_15m * np.random.uniform(1.3, 3.0)
+            max_lat = np.random.uniform(4500, 10000)
+            min_lat = np.random.uniform(400, 1400)
+            http_errors = np.random.randint(2, 10)
+            timeouts = np.random.randint(1, 6)
+            failed_pct = np.random.uniform(25, 100)
             avail_pct = 100.0 - failed_pct
             growth_trend = (avg_5m - avg_15m) / avg_15m
-            lat_std = np.random.uniform(500, 2000)
+            lat_std = np.random.uniform(400, 2200)
+            will_fail = 1
+
+        elif profile == 'fast_outage':
+            # Fast-failing HTTP 500/503 or CONNECTION_REFUSED outages (low latency, high failure rate)
+            avg_15m = np.random.uniform(20, 600)
+            avg_5m = avg_15m * np.random.uniform(0.8, 1.3)
+            max_lat = avg_5m * np.random.uniform(1.05, 1.8)
+            min_lat = avg_5m * np.random.uniform(0.5, 0.95)
+            http_errors = np.random.randint(1, 10) if np.random.rand() < 0.7 else 0
+            timeouts = 0 if http_errors > 0 else np.random.randint(0, 3)
+            failed_pct = np.random.uniform(35, 100)
+            avail_pct = 100.0 - failed_pct
+            growth_trend = (avg_5m - avg_15m) / max(1.0, avg_15m)
+            lat_std = np.random.uniform(3, 90)
+            will_fail = 1
+
+        elif profile == 'sla_slow':
+            # Consistently slow server (>3000ms SLA violation) even without failures yet
+            avg_15m = np.random.uniform(2800, 6500)
+            avg_5m = np.random.uniform(3100, 8000)
+            max_lat = avg_5m * np.random.uniform(1.0, 1.5)
+            min_lat = avg_15m * np.random.uniform(0.7, 1.0)
+            http_errors = np.random.choice([0, 1], p=[0.75, 0.25])
+            timeouts = 0
+            failed_pct = 0.0 if http_errors == 0 else np.random.uniform(5, 20)
+            avail_pct = 100.0 - failed_pct
+            growth_trend = (avg_5m - avg_15m) / max(1.0, avg_15m)
+            lat_std = np.random.uniform(0, 400)
             will_fail = 1
 
         else: # intermittent
-            avg_15m = np.random.uniform(200, 800)
-            avg_5m = np.random.uniform(200, 1500)
-            max_lat = np.random.uniform(2000, 6000)
-            min_lat = np.random.uniform(50, 200)
-            http_errors = np.random.randint(0, 3)
+            avg_15m = np.random.uniform(150, 900)
+            avg_5m = np.random.uniform(180, 1600)
+            max_lat = np.random.uniform(1200, 5000)
+            min_lat = np.random.uniform(40, 250)
+            http_errors = np.random.randint(1, 4)
             timeouts = np.random.randint(0, 2)
-            failed_pct = np.random.uniform(5, 25)
+            failed_pct = np.random.uniform(10, 35)
             avail_pct = 100.0 - failed_pct
             growth_trend = (avg_5m - avg_15m) / max(1.0, avg_15m)
-            lat_std = np.random.uniform(150, 800)
-            will_fail = np.random.choice([0, 1], p=[0.45, 0.55])
+            lat_std = np.random.uniform(80, 700)
+            will_fail = np.random.choice([0, 1], p=[0.35, 0.65])
 
         data.append({
             'avg_response_time_5m': round(avg_5m, 2),

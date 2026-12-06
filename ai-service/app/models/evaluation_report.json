@@ -5,31 +5,31 @@
   "datasetSize": 1600,
   "trainSize": 1200,
   "testSize": 400,
-  "accuracy": 0.91,
-  "precision": 0.8152,
-  "recall": 0.9868,
-  "f1Score": 0.8929,
+  "accuracy": 0.945,
+  "precision": 0.9292,
+  "recall": 0.9781,
+  "f1Score": 0.953,
   "confusionMatrix": [
     [
-      214,
-      34
+      155,
+      17
     ],
     [
-      2,
-      150
+      5,
+      223
     ]
   ],
   "featureImportances": {
-    "avg_response_time_5m": 0.0986,
-    "avg_response_time_15m": 0.0406,
-    "max_response_time": 0.2144,
-    "min_response_time": 0.0287,
-    "http_error_count": 0.0075,
-    "timeout_count": 0.0025,
-    "failed_request_pct": 0.2003,
-    "recent_availability_pct": 0.1255,
-    "response_time_growth_trend": 0.0524,
-    "latency_std": 0.2296
+    "avg_response_time_5m": 0.112,
+    "avg_response_time_15m": 0.064,
+    "max_response_time": 0.1044,
+    "min_response_time": 0.0777,
+    "http_error_count": 0.0134,
+    "timeout_count": 0.0038,
+    "failed_request_pct": 0.2542,
+    "recent_availability_pct": 0.2279,
+    "response_time_growth_trend": 0.0276,
+    "latency_std": 0.1151
   },
   "riskThresholds": {
     "Low": "0% - 30%",

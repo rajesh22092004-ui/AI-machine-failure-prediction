@@ -45,9 +45,13 @@ def extract_features_from_logs(logs: List[Dict[str, Any]]) -> Dict[str, float]:
     failed_pct = float((failed_count / total_checks) * 100.0)
     avail_pct = float(100.0 - failed_pct)
 
-    # Growth trend: slope or ratio between recent 5m and older 15m
-    if avg_15m > 0:
+    # Growth trend: compare recent window vs earlier baseline
+    if total_checks > 5 and avg_15m > 0:
         growth_trend = float((avg_5m - avg_15m) / avg_15m)
+    elif total_checks >= 3:
+        early_baseline = float(np.mean(latencies[:-2]))
+        recent_tail = float(np.mean(latencies[-2:]))
+        growth_trend = float((recent_tail - early_baseline) / early_baseline) if early_baseline > 0 else 0.0
     else:
         growth_trend = 0.0
 

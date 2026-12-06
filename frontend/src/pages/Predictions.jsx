@@ -74,7 +74,7 @@ const Predictions = () => {
 
   const highRiskCount = websites.filter((w) => w.failureRisk === 'High').length;
   const mediumRiskCount = websites.filter((w) => w.failureRisk === 'Medium').length;
-  const lowRiskCount = websites.filter((w) => w.failureRisk === 'Low' || w.failureRisk === 'Unknown').length;
+  const lowRiskCount = websites.filter((w) => w.failureRisk === 'Low').length;
 
   return (
     <div className="space-y-6">
@@ -179,21 +179,38 @@ const Predictions = () => {
                     <div className="p-2.5 bg-slate-950/60 border border-slate-800/80 rounded-xl">
                       <span className="text-slate-400">Failure Prob.</span>
                       <p className="font-mono font-bold text-white text-sm mt-0.5">
-                        {site.failureProbability ? `${Math.round(site.failureProbability * 100)}%` : '—'}
+                        {site.failureRisk && site.failureRisk !== 'Unknown'
+                          ? `${Math.round((site.failureProbability ?? 0) * 100)}%`
+                          : '—'}
                       </p>
                     </div>
                     <div className="p-2.5 bg-slate-950/60 border border-slate-800/80 rounded-xl">
                       <span className="text-slate-400">Anomaly Index</span>
                       <p className="font-mono font-bold text-slate-300 text-sm mt-0.5">
-                        {site.lastAnomalyScore ? site.lastAnomalyScore.toFixed(3) : '0.000'}
+                        {site.lastAnomalyScore !== undefined && site.lastAnomalyScore !== null
+                          ? Number(site.lastAnomalyScore).toFixed(3)
+                          : '0.000'}
                       </p>
                     </div>
                   </div>
                 </div>
 
                 <div className="mt-4 pt-4 border-t border-slate-800 flex items-center justify-between">
-                  <span className="text-[11px] text-slate-500 font-mono">
-                    Window: 15 mins
+                  <span className="text-[11px] font-mono capitalize text-slate-400">
+                    Status:{' '}
+                    <span
+                      className={
+                        site.currentStatus === 'online'
+                          ? 'text-emerald-400 font-semibold'
+                          : site.currentStatus === 'offline'
+                          ? 'text-rose-400 font-semibold'
+                          : site.currentStatus === 'slow' || site.currentStatus === 'degraded'
+                          ? 'text-amber-400 font-semibold'
+                          : 'text-slate-400'
+                      }
+                    >
+                      {site.currentStatus || 'unknown'}
+                    </span>
                   </span>
                   <button
                     onClick={() => handleRunAnalysis(site._id)}
@@ -218,10 +235,26 @@ const Predictions = () => {
 
       {/* Historical Prediction Log Table */}
       <div className="space-y-4">
-        <h2 className="text-lg font-bold text-white flex items-center gap-2">
-          <TrendingUp className="w-5 h-5 text-indigo-400" />
-          <span>Recent AI Prediction Records & Explanations</span>
-        </h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-indigo-400" />
+            <span>Recent AI Prediction Records & Explanations</span>
+          </h2>
+
+          <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-300 transition w-fit">
+            <Sliders className="w-3.5 h-3.5 text-indigo-400 flex-shrink-0" />
+            <select
+              value={riskFilter}
+              onChange={(e) => setRiskFilter(e.target.value)}
+              className="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer pr-1"
+            >
+              <option value="all" className="bg-slate-900 text-slate-100">All Risk Levels</option>
+              <option value="High" className="bg-slate-900 text-rose-400">High Risk</option>
+              <option value="Medium" className="bg-slate-900 text-amber-400">Medium Risk</option>
+              <option value="Low" className="bg-slate-900 text-emerald-400">Low Risk</option>
+            </select>
+          </div>
+        </div>
 
         <div className="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
           {predictions.length === 0 ? (
