@@ -3,13 +3,11 @@ import Prediction from '../models/Prediction.js';
 import MonitoringLog from '../models/MonitoringLog.js';
 import Website from '../models/Website.js';
 
-const getAiServiceUrl = () => {
-  const defaultAiUrl =
-    process.env.NODE_ENV === 'production'
-      ? 'https://ai-machine-failure-prediction-1.onrender.com'
-      : 'http://localhost:8000';
-  return (process.env.AI_SERVICE_URL || defaultAiUrl).replace(/\/+$/, '');
-};
+const defaultAiUrl =
+  process.env.NODE_ENV === 'production'
+    ? 'https://ai-machine-failure-prediction-1.onrender.com'
+    : 'http://localhost:8000';
+const AI_SERVICE_URL = (process.env.AI_SERVICE_URL || defaultAiUrl).replace(/\/+$/, '');
 
 /**
  * Triggers failure prediction analysis for a given website.
@@ -36,12 +34,11 @@ const analyzeWebsite = async (websiteId, userId) => {
   }));
 
   let aiResult = null;
-  const aiServiceUrl = getAiServiceUrl();
 
   try {
     // Call Python FastAPI AI Service
     const response = await axios.post(
-      `${aiServiceUrl}/api/ai/predict`,
+      `${AI_SERVICE_URL}/api/ai/predict`,
       {
         websiteId: website._id.toString(),
         url: website.url,
@@ -51,7 +48,7 @@ const analyzeWebsite = async (websiteId, userId) => {
     );
     aiResult = response.data;
   } catch (aiErr) {
-    console.warn(`[AI Service Warning] Python AI service unreachable at ${aiServiceUrl}: ${aiErr.message}. Executing resilient fallback analysis.`);
+    console.warn(`[AI Service Warning] Python AI service unreachable at ${AI_SERVICE_URL}: ${aiErr.message}. Executing resilient fallback analysis.`);
 
     // Heuristic fallback if Python service is starting or offline
     const total = chronologicalLogs.length;

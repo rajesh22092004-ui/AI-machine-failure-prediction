@@ -67,19 +67,22 @@ Rajesh project/
 - Python 3.10+
 - MongoDB (Local `mongodb://127.0.0.1:27017` or MongoDB Atlas)
 
-### 1) Configure Unified Environment File
-A single `.env` file at the project root (`e:\Rajesh project\.env`) is shared by both the **Frontend** (`VITE_*` via Vite `envDir: '..'`) and the **Backend** (`backend/config/env.js`):
+### 1) Configure Environment Files
+Create `backend/.env` from `backend/.env.example`:
 ```env
-VITE_API_URL=https://ai-machine-failure-prediction.onrender.com/api
 PORT=5000
-APP_ENV=production
-MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/
-MONGODB_DB_NAME=website_monitor
+NODE_ENV=development
+MONGODB_URI=mongodb://127.0.0.1:27017/website_monitor
 JWT_SECRET=your_secret_key
 JWT_EXPIRE=7d
-FRONTEND_URL=https://ai-machine-failure-prediction-2.onrender.com,http://localhost:5173
-AI_SERVICE_URL=https://ai-machine-failure-prediction-1.onrender.com
-ALLOW_LOCAL_MONITORING=false
+FRONTEND_URL=http://localhost:5173
+AI_SERVICE_URL=http://localhost:8000
+ALLOW_LOCAL_MONITORING=true
+```
+
+Create `frontend/.env` from `frontend/.env.example`:
+```env
+VITE_API_URL=http://localhost:5000/api
 ```
 
 ### 2) Run Python AI Service

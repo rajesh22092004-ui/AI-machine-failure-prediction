@@ -1,7 +1,26 @@
 import os
+from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .routes.predictionRoutes import router as prediction_router
+
+def load_shared_backend_env():
+    """Load shared environment variables from backend/.env when running locally."""
+    env_path = Path(__file__).resolve().parents[2] / "backend" / ".env"
+    if not env_path.is_file():
+        return
+    with env_path.open("r", encoding="utf-8") as f:
+        for raw_line in f:
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            value = value.strip().strip('"').strip("'")
+            if key:
+                os.environ.setdefault(key, value)
+
+load_shared_backend_env()
 
 app = FastAPI(
     title="PredictWeb AI - Website Failure Prediction Service",
