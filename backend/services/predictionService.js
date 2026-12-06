@@ -62,7 +62,7 @@ const analyzeWebsite = async (websiteId, userId) => {
         url: website.url,
         recentLogs: chronologicalLogs,
       },
-      { timeout: 45000 }
+      { timeout: 45000, proxy: false }
     );
     aiResult = response.data;
   } catch (aiErr) {
@@ -116,6 +116,44 @@ const analyzeWebsite = async (websiteId, userId) => {
         anomalyScore: avgLat > 3000 || failRatio > 0.25 ? 0.18 : 0.0,
         insufficientData: total < 3,
       };
+    }
+  }
+
+  // Guardrail: Ensure an offline, failing, or severely degraded website never reports Low Risk
+  if (chronologicalLogs.length > 0) {
+    const latestLog = chronologicalLogs[chronologicalLogs.length - 1];
+    const failedCount = chronologicalLogs.filter((l) => !l.isOnline).length;
+    const failRatio = failedCount / chronologicalLogs.length;
+
+    if (website.currentStatus === 'offline' || latestLog.isOnline === false || failRatio >= 0.5) {
+      aiResult.failureProbability = Math.max(aiResult.failureProbability || 0, 0.85);
+      aiResult.riskLevel = 'High';
+      aiResult.isAnomaly = true;
+      aiResult.anomalyScore = Math.max(aiResult.anomalyScore || 0, 0.2);
+      const factors = Array.isArray(aiResult.contributingFactors) ? [...aiResult.contributingFactors] : [];
+      if (!factors.some((f) => /offline|failed|error|outage/i.test(f))) {
+        factors.unshift(
+          latestLog.errorType
+            ? `Endpoint is currently offline (${latestLog.errorType})`
+            : 'Endpoint is currently unreachable or failing health checks'
+        );
+      }
+      aiResult.contributingFactors = factors;
+      if (!aiResult.recommendation || /within optimal|no unusual|stable/i.test(aiResult.recommendation)) {
+        aiResult.recommendation =
+          'Target endpoint is currently offline or failing checks. Inspect server health, DNS/network connectivity, and error logs immediately.';
+      }
+    } else if (
+      website.currentStatus === 'slow' ||
+      website.currentStatus === 'degraded' ||
+      (latestLog.responseTime && latestLog.responseTime > 3000)
+    ) {
+      if ((aiResult.failureProbability || 0) <= 0.3) {
+        aiResult.failureProbability = 0.48;
+      }
+      if (aiResult.riskLevel === 'Low') {
+        aiResult.riskLevel = 'Medium';
+      }
     }
   }
 

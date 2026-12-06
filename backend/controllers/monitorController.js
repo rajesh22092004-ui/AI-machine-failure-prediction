@@ -57,10 +57,12 @@ const triggerCheck = async (req, res, next) => {
     const io = req.app.get('io');
     const result = await checkWebsite(website, io);
 
-    // Refresh AI failure risk in the background after an immediate check
-    analyzeWebsite(website._id, req.user.id).catch((err) => {
-      console.warn(`[Auto-AI Refresh Warning] ${website.name}: ${err.message}`);
-    });
+    // Refresh AI failure risk synchronously so UI immediately shows updated prediction
+    try {
+      await analyzeWebsite(website._id, req.user.id);
+    } catch (aiErr) {
+      console.warn(`[Auto-AI Refresh Warning] ${website.name}: ${aiErr.message}`);
+    }
 
     res.status(200).json({
       success: true,

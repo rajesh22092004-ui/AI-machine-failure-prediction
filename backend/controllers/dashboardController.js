@@ -34,7 +34,7 @@ const getDashboardSummary = async (req, res, next) => {
         totalResponseTime += site.lastResponseTime;
         countedResponseTimes++;
       }
-      totalUptime += site.uptimePercentage || 100;
+      totalUptime += site.uptimePercentage ?? 100;
     }
 
     const averageResponseTime =

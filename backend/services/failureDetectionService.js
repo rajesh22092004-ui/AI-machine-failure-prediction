@@ -89,6 +89,18 @@ const processFailureLifecycle = async (checkResult, websiteDoc) => {
   websiteDoc.lastErrorMessage = isOnline ? null : errorMessage;
   websiteDoc.uptimePercentage = uptime24h;
 
+  // Immediate risk safeguard so offline/degraded targets never display stale Low/Unknown risk
+  if (statusCategory === 'offline') {
+    websiteDoc.failureRisk = 'High';
+    websiteDoc.failureProbability = Math.max(websiteDoc.failureProbability || 0, 0.85);
+  } else if (
+    (statusCategory === 'slow' || statusCategory === 'degraded') &&
+    (!websiteDoc.failureRisk || websiteDoc.failureRisk === 'Low' || websiteDoc.failureRisk === 'Unknown')
+  ) {
+    websiteDoc.failureRisk = 'Medium';
+    websiteDoc.failureProbability = Math.max(websiteDoc.failureProbability || 0, 0.45);
+  }
+
   await websiteDoc.save();
 
   return {

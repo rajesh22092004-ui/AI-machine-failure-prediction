@@ -564,7 +564,7 @@ const Dashboard = () => {
                       {site.lastResponseTime ? `${site.lastResponseTime} ms` : '—'}
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-slate-300">
-                      {site.uptimePercentage || 100}%
+                      {site.uptimePercentage ?? 100}%
                     </td>
                     <td className="px-4 py-3">
                       <span className={`text-[11px] font-bold px-2 py-0.5 rounded ${
@@ -572,9 +572,11 @@ const Dashboard = () => {
                           ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
                           : site.failureRisk === 'Medium'
                           ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                          : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                          : site.failureRisk === 'Low'
+                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                          : 'bg-slate-800 text-slate-400 border border-slate-700'
                       }`}>
-                        {site.failureRisk || 'Low'}
+                        {site.failureRisk && site.failureRisk !== 'Unknown' ? site.failureRisk : 'Untested'}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">

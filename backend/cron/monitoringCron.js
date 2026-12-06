@@ -1,6 +1,7 @@
 import cron from 'node-cron';
 import Website from '../models/Website.js';
 import { checkWebsite } from '../services/monitorService.js';
+import { analyzeWebsite } from '../services/predictionService.js';
 
 let isCronRunning = false;
 
@@ -50,7 +51,20 @@ const startMonitoringCron = (io) => {
         await Promise.allSettled(
           chunk.map(async (site) => {
             try {
-              await checkWebsite(site, io);
+              const checkResult = await checkWebsite(site, io);
+              const eventType = checkResult?.lifecycle?.eventType;
+              const statusCat = checkResult?.statusCategory;
+              if (
+                eventType === 'NEW_OUTAGE' ||
+                eventType === 'RECOVERY' ||
+                statusCat !== 'online' ||
+                !site.failureRisk ||
+                site.failureRisk === 'Unknown'
+              ) {
+                await analyzeWebsite(site._id, site.userId).catch((aiErr) => {
+                  console.warn(`[Cron AI Warning] ${site.name}: ${aiErr.message}`);
+                });
+              }
             } catch (err) {
               console.error(`[Cron Check Error] Failed checking ${site.name} (${site.url}):`, err.message);
             }

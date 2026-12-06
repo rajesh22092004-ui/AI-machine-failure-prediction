@@ -418,7 +418,7 @@ const Websites = () => {
 
                     {/* Uptime */}
                     <td className="px-4 py-4 font-mono font-medium text-slate-200">
-                      {website.lastCheckedAt ? `${website.uptimePercentage || 100}%` : '—'}
+                      {website.lastCheckedAt ? `${website.uptimePercentage ?? 100}%` : '—'}
                     </td>
 
                     {/* AI Risk */}

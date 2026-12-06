@@ -297,14 +297,24 @@ const WebsiteDetails = () => {
         <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 shadow-lg">
           <span className="text-xs font-semibold text-slate-400 uppercase">Uptime (24h)</span>
           <p className="mt-2 text-xl font-bold text-emerald-400 font-mono">
-            {website.uptimePercentage || 100}%
+            {website.uptimePercentage ?? 100}%
           </p>
         </div>
 
         <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 shadow-lg">
           <span className="text-xs font-semibold text-slate-400 uppercase">AI Failure Risk</span>
-          <p className="mt-2 text-xl font-bold text-purple-400">
-            {website.failureRisk || 'Low'}
+          <p
+            className={`mt-2 text-xl font-bold ${
+              website.failureRisk === 'High'
+                ? 'text-rose-400'
+                : website.failureRisk === 'Medium'
+                ? 'text-amber-400'
+                : website.failureRisk === 'Low'
+                ? 'text-emerald-400'
+                : 'text-slate-400'
+            }`}
+          >
+            {website.failureRisk && website.failureRisk !== 'Unknown' ? website.failureRisk : 'Untested'}
           </p>
         </div>
       </div>

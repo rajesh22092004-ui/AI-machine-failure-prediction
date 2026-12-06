@@ -4,6 +4,7 @@ import FailureEvent from '../models/FailureEvent.js';
 import Prediction from '../models/Prediction.js';
 import { validateUrlSafety } from '../utils/validateUrl.js';
 import { checkWebsite } from '../services/monitorService.js';
+import { analyzeWebsite } from '../services/predictionService.js';
 
 // @desc    Register a new website for monitoring
 // @route   POST /api/websites
@@ -53,10 +54,12 @@ const createWebsite = async (req, res, next) => {
       currentStatus: 'unknown',
     });
 
-    // Run initial health check immediately in the background
-    checkWebsite(website, req.app.get('io')).catch((err) => {
-      console.warn(`[Initial Check Warning] ${website.name}: ${err.message}`);
-    });
+    // Run initial health check and initial AI assessment immediately in the background
+    checkWebsite(website, req.app.get('io'))
+      .then(() => analyzeWebsite(website._id, req.user.id))
+      .catch((err) => {
+        console.warn(`[Initial Check Warning] ${website.name}: ${err.message}`);
+      });
 
     res.status(201).json({
       success: true,
